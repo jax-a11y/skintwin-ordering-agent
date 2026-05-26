@@ -18,13 +18,37 @@ permissions:
   contents: read
 
 jobs:
-  e2e-evals:
-    name: E2E agent evaluation
+  # Pre-flight job to check if required secrets are available
+  check-secrets:
+    name: Check secrets availability
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # Only run when the required API key secrets are present
-    if: ${{ vars.SKIP_E2E != 'true' }}
+    outputs:
+      has-secrets: ${{ steps.check.outputs.has-secrets }}
+    steps:
+      - name: Check if required secrets are available
+        id: check
+        run: |
+          if [ -n "${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}" ] && [ -n "${{ secrets.PAYSTACK_TEST_KEY }}" ]; then
+            echo "has-secrets=true" >> $GITHUB_OUTPUT
+            echo "✓ All required secrets are available"
+          else
+            echo "has-secrets=false" >> $GITHUB_OUTPUT
+            echo "⚠ Required secrets not configured - E2E tests will be skipped"
+            echo "To enable E2E tests, add the following secrets in Settings → Secrets → Actions:"
+            echo "  - GOOGLE_GENERATIVE_AI_API_KEY"
+            echo "  - PAYSTACK_TEST_KEY"
+          fi
+
+  e2e-evals:
+    name: E2E agent evaluation
+    runs-on: ubuntu-latest
+    needs: check-secrets
+    permissions:
+      contents: read
+    # Only run when secrets are available and SKIP_E2E is not set
+    if: ${{ needs.check-secrets.outputs.has-secrets == 'true' && vars.SKIP_E2E != 'true' }}
     timeout-minutes: 20
     env:
       GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
@@ -43,18 +67,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Check required secrets
-        run: |
-          if [ -z "$GOOGLE_GENERATIVE_AI_API_KEY" ]; then
-            echo "::error::GOOGLE_GENERATIVE_AI_API_KEY secret is not set. Add it in Settings → Secrets → Actions."
-            exit 1
-          fi
-          if [ -z "$PAYSTACK_TEST_KEY" ]; then
-            echo "::error::PAYSTACK_TEST_KEY secret is not set. Add it in Settings → Secrets → Actions."
-            exit 1
-          fi
-          echo "All required secrets are present."
 
       - name: Run E2E agent evaluations
         run: pnpm test:e2e

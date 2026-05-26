@@ -6,11 +6,12 @@ import { DuckDBStore } from "@mastra/duckdb";
 import { MastraCompositeStore } from '@mastra/core/storage';
 import { Observability, DefaultExporter, CloudExporter, SensitiveDataFilter } from '@mastra/observability';
 import { orderAgent } from './agents/order-agent';
+import { menuAccuracyScorer, paymentSafetyScorer, currencyComplianceScorer } from './scorers/index.js';
 
 export const mastra = new Mastra({
   workflows: {},
   agents: { orderAgent },
-  scorers: {},
+  scorers: { menuAccuracyScorer, paymentSafetyScorer, currencyComplianceScorer },
   storage: new MastraCompositeStore({
     id: 'composite-storage',
     default: new LibSQLStore({

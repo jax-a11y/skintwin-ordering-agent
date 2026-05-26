@@ -1,0 +1,68 @@
+name: E2E Agent Evaluation
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: Number of eval cases to run concurrently
+        required: false
+        default: '1'
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-evals:
+    name: E2E agent evaluation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # Only run when the required API key secrets are present
+    if: ${{ vars.SKIP_E2E != 'true' }}
+    timeout-minutes: 20
+    env:
+      GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+      PAYSTACK_TEST_KEY: ${{ secrets.PAYSTACK_TEST_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check required secrets
+        run: |
+          if [ -z "$GOOGLE_GENERATIVE_AI_API_KEY" ]; then
+            echo "::error::GOOGLE_GENERATIVE_AI_API_KEY secret is not set. Add it in Settings → Secrets → Actions."
+            exit 1
+          fi
+          if [ -z "$PAYSTACK_TEST_KEY" ]; then
+            echo "::error::PAYSTACK_TEST_KEY secret is not set. Add it in Settings → Secrets → Actions."
+            exit 1
+          fi
+          echo "All required secrets are present."
+
+      - name: Run E2E agent evaluations
+        run: pnpm test:e2e
+
+      - name: Upload evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-eval-results-${{ github.run_number }}
+          path: test-results/
+          if-no-files-found: ignore

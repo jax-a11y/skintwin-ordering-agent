@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jax-a11y/skintwin-ecosystem-design/main/schemas/ecosystem-manifest.schema.json",
+  "manifestVersion": "1.0",
+  "github": "jax-a11y/skintwin-ordering-agent",
+  "layer": "cognitive",
+  "role": "ordering-agent",
+  "description": "Conversational AI ordering agent on the Mastra framework: natural-language ordering with Paystack card/Mobile-Money payment.",
+  "designAlias": null,
+  "gatewayPrefix": null,
+  "provides": [],
+  "consumes": [
+    "integration-api"
+  ],
+  "events": {
+    "publishes": [
+      "order.placed"
+    ],
+    "subscribes": []
+  },
+  "ci": {
+    "workflows": [
+      "ci.yml (tsc, vitest, mastra build)"
+    ],
+    "usesReusable": false
+  },
+  "registry": "https://github.com/jax-a11y/skintwin-ecosystem-design/blob/main/registry/ecosystem.json"
+}

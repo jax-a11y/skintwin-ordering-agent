@@ -112,3 +112,8 @@ pnpm run start   # Start the production server (after build)
 
 - [Mastra documentation](https://mastra.ai/docs/)
 - [Paystack documentation](https://paystack.com/docs/)
+
+## Ecosystem
+
+This repo is part of the [SkinTwin-AI ecosystem](https://github.com/jax-a11y/skintwin-ecosystem-design) (layer: `cognitive`, role: `ordering-agent`).
+See [ECOSYSTEM.md](./ECOSYSTEM.md) for its contracts, events, and position in the wider architecture.
